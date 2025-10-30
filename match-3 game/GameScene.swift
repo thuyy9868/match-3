@@ -55,17 +55,38 @@ class GameScene: SKScene {
     func setupScene() {
         backgroundColor = .darkGray
         
-        // 计算游戏板的起始位置（居中）
-        let boardWidth = CGFloat(cols) * (gemSize + gemSpacing) - gemSpacing
-        let boardHeight = CGFloat(rows) * (gemSize + gemSpacing) - gemSpacing
-        let startX = -boardWidth / 2 + gemSize / 2
-        let startY = -boardHeight / 2 + gemSize / 2
+        // 根据屏幕尺寸调整宝石大小
+        let screenWidth = size.width
+        let screenHeight = size.height
         
+        // 计算合适的宝石大小（适应不同屏幕尺寸）
+        let maxBoardWidth = screenWidth * 0.8  // 游戏板占屏幕80%宽度
+        let maxBoardHeight = screenHeight * 0.6  // 游戏板占屏幕60%高度
+        
+        let calculatedGemSize = min(
+            maxBoardWidth / CGFloat(cols),
+            maxBoardHeight / CGFloat(rows)
+        )
+        
+        // 使用计算出的宝石大小，但不超过预设的最大值
+        let finalGemSize = min(calculatedGemSize, gemSize)
+        let finalGemSpacing = finalGemSize * 0.1  // 间距为宝石大小的10%
+        
+        // 计算游戏板的实际尺寸
+        let boardWidth = CGFloat(cols) * (finalGemSize + finalGemSpacing) - finalGemSpacing
+        let boardHeight = CGFloat(rows) * (finalGemSize + finalGemSpacing) - finalGemSpacing
+        
+        // 正确的居中计算：从场景中心开始
+        let startX = -boardWidth / 2 + finalGemSize / 2
+        let startY = -boardHeight / 2 - 80  // 向下偏移80点，为顶部UI留出更多空间
+        
+        print("Screen size: \(screenWidth) x \(screenHeight)")
         print("Board size: \(boardWidth) x \(boardHeight)")
+        print("Gem size: \(finalGemSize), Spacing: \(finalGemSpacing)")
         print("Start position: (\(startX), \(startY))")
         
-        // 存储起始位置供后续使用
-        userData = ["startX": startX, "startY": startY]
+        // 存储计算结果供后续使用
+        userData = ["startX": startX, "startY": startY, "gemSize": finalGemSize, "gemSpacing": finalGemSpacing]
     }
     
     func setupUI() {
@@ -76,29 +97,33 @@ class GameScene: SKScene {
         let sceneHeight = size.height
         print("Scene size: \(sceneWidth) x \(sceneHeight)")
         
-        // 分数标签
-        scoreLabel = SKLabelNode(text: "分数: 0")
-        scoreLabel.fontSize = 24
-        scoreLabel.fontColor = .white
-        scoreLabel.position = CGPoint(x: -sceneWidth/4, y: sceneHeight/2 - 50)
-        addChild(scoreLabel)
-        print("Added score label at: \(scoreLabel.position)")
+        // 计算UI元素位置，确保居中显示
+        let topMargin: CGFloat = 80  // 顶部边距
+        let elementSpacing: CGFloat = 40  // 元素间距
         
-        // 步数标签
-        movesLabel = SKLabelNode(text: "剩余步数: 30")
-        movesLabel.fontSize = 24
-        movesLabel.fontColor = .white
-        movesLabel.position = CGPoint(x: sceneWidth/4, y: sceneHeight/2 - 50)
-        addChild(movesLabel)
-        print("Added moves label at: \(movesLabel.position)")
-        
-        // 标题
+        // 标题 - 居中显示在顶部
         let titleLabel = SKLabelNode(text: "宝石消消乐")
         titleLabel.fontSize = 32
         titleLabel.fontColor = .yellow
-        titleLabel.position = CGPoint(x: 0, y: sceneHeight/2 - 100)
+        titleLabel.position = CGPoint(x: 0, y: sceneHeight/2 - topMargin)
         addChild(titleLabel)
         print("Added title label at: \(titleLabel.position)")
+        
+        // 分数标签 - 左侧
+        scoreLabel = SKLabelNode(text: "分数: 0")
+        scoreLabel.fontSize = 24
+        scoreLabel.fontColor = .white
+        scoreLabel.position = CGPoint(x: -sceneWidth/3, y: sceneHeight/2 - topMargin - elementSpacing)
+        addChild(scoreLabel)
+        print("Added score label at: \(scoreLabel.position)")
+        
+        // 步数标签 - 右侧
+        movesLabel = SKLabelNode(text: "剩余步数: 30")
+        movesLabel.fontSize = 24
+        movesLabel.fontColor = .white
+        movesLabel.position = CGPoint(x: sceneWidth/3, y: sceneHeight/2 - topMargin - elementSpacing)
+        addChild(movesLabel)
+        print("Added moves label at: \(movesLabel.position)")
         
         print("UI setup completed")
     }
@@ -130,16 +155,18 @@ class GameScene: SKScene {
         
         let startX = userData?["startX"] as? CGFloat ?? 0
         let startY = userData?["startY"] as? CGFloat ?? 0
+        let finalGemSize = userData?["gemSize"] as? CGFloat ?? gemSize
+        let finalGemSpacing = userData?["gemSpacing"] as? CGFloat ?? gemSpacing
         
-        let x = startX + CGFloat(col) * (gemSize + gemSpacing)
-        let y = startY + CGFloat(row) * (gemSize + gemSpacing)
+        let x = startX + CGFloat(col) * (finalGemSize + finalGemSpacing)
+        let y = startY + CGFloat(row) * (finalGemSize + finalGemSpacing)
         
         gem.position = CGPoint(x: x, y: y + 400) // 从顶部开始
-        gem.size = CGSize(width: gemSize, height: gemSize)
+        gem.size = CGSize(width: finalGemSize, height: finalGemSize)
         
         gameBoard[row][col] = gem
         addChild(gem)
-        print("Created gem at (\(row), \(col)) position: \(gem.position)")
+        print("Created gem at (\(row), \(col)) position: \(gem.position), size: \(finalGemSize)")
         
         if withAnimation {
             // 下落动画
@@ -245,6 +272,7 @@ class GameScene: SKScene {
     
     func safeGemAt(row: Int, col: Int) -> GemNode? {
         guard row >= 0 && row < rows && col >= 0 && col < cols else {
+            print("Warning: Invalid row/col in safeGemAt: (\(row), \(col))")
             return nil
         }
         return gameBoard[row][col]
@@ -416,6 +444,9 @@ class GameScene: SKScene {
         // 播放下落音效
         SoundManager.shared.playFallSound()
         
+        let finalGemSize = userData?["gemSize"] as? CGFloat ?? gemSize
+        let finalGemSpacing = userData?["gemSpacing"] as? CGFloat ?? gemSpacing
+        
         for col in 0..<cols {
             var writeRow = rows - 1
             print("Processing column \(col), initial writeRow: \(writeRow)")
@@ -431,8 +462,8 @@ class GameScene: SKScene {
                         gameBoard[row][col] = nil
                         
                         let startX = userData?["startX"] as? CGFloat ?? 0
-                        let newX = startX + CGFloat(col) * (gemSize + gemSpacing)
-                        let newY = (userData?["startY"] as? CGFloat ?? 0) + CGFloat(writeRow) * (gemSize + gemSpacing)
+                        let newX = startX + CGFloat(col) * (finalGemSize + finalGemSpacing)
+                        let newY = (userData?["startY"] as? CGFloat ?? 0) + CGFloat(writeRow) * (finalGemSize + finalGemSpacing)
                         
                         print("Moving gem to new position: (\(newX), \(newY))")
                         let moveAction = SKAction.move(to: CGPoint(x: newX, y: newY), duration: 0.3)
@@ -486,18 +517,22 @@ class GameScene: SKScene {
         // 播放游戏结束音效
         SoundManager.shared.playGameOverSound()
         
-        // 游戏结束标签
+        // 计算屏幕中心位置
+        let centerY: CGFloat = 0
+        let elementSpacing: CGFloat = 60
+        
+        // 游戏结束标签 - 居中显示
         gameOverLabel = SKLabelNode(text: "游戏结束！\n最终分数: \(score)")
         gameOverLabel?.fontSize = 36
         gameOverLabel?.fontColor = .red
-        gameOverLabel?.position = CGPoint(x: 0, y: 100)
+        gameOverLabel?.position = CGPoint(x: 0, y: centerY + elementSpacing)
         if let label = gameOverLabel {
             addChild(label)
         }
         
-        // 重新开始按钮
+        // 重新开始按钮 - 居中显示
         restartButton = SKSpriteNode(color: .green, size: CGSize(width: 200, height: 60))
-        restartButton?.position = CGPoint(x: 0, y: 0)
+        restartButton?.position = CGPoint(x: 0, y: centerY - elementSpacing)
         
         let buttonLabel = SKLabelNode(text: "重新开始")
         buttonLabel.fontSize = 24
