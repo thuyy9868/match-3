@@ -61,6 +61,9 @@ class GameScene: SKScene {
         let startX = -boardWidth / 2 + gemSize / 2
         let startY = -boardHeight / 2 + gemSize / 2
         
+        print("Board size: \(boardWidth) x \(boardHeight)")
+        print("Start position: (\(startX), \(startY))")
+        
         // 存储起始位置供后续使用
         userData = ["startX": startX, "startY": startY]
     }
@@ -240,14 +243,21 @@ class GameScene: SKScene {
         gem2.run(move2)
     }
     
+    func safeGemAt(row: Int, col: Int) -> GemNode? {
+        guard row >= 0 && row < rows && col >= 0 && col < cols else {
+            return nil
+        }
+        return gameBoard[row][col]
+    }
+    
     func hasMatches() -> Bool {
         // 检查水平匹配
         for row in 0..<rows {
             var col = 0
             while col < cols - 2 {
-                if let gem1 = gameBoard[row][col],
-                   let gem2 = gameBoard[row][col + 1],
-                   let gem3 = gameBoard[row][col + 2],
+                if let gem1 = safeGemAt(row: row, col: col),
+                   let gem2 = safeGemAt(row: row, col: col + 1),
+                   let gem3 = safeGemAt(row: row, col: col + 2),
                    gem1.type == gem2.type && gem2.type == gem3.type {
                     return true
                 }
@@ -259,9 +269,9 @@ class GameScene: SKScene {
         for col in 0..<cols {
             var row = 0
             while row < rows - 2 {
-                if let gem1 = gameBoard[row][col],
-                   let gem2 = gameBoard[row + 1][col],
-                   let gem3 = gameBoard[row + 2][col],
+                if let gem1 = safeGemAt(row: row, col: col),
+                   let gem2 = safeGemAt(row: row + 1, col: col),
+                   let gem3 = safeGemAt(row: row + 2, col: col),
                    gem1.type == gem2.type && gem2.type == gem3.type {
                     return true
                 }
@@ -307,44 +317,73 @@ class GameScene: SKScene {
         let col = gem.col
         let type = gem.type
         
+        // 边界检查
+        guard row >= 0 && row < rows && col >= 0 && col < cols else {
+            print("Warning: Invalid gem position in isPartOfMatch: (\(row), \(col))")
+            return false
+        }
+        
         // 检查水平匹配
         var horizontalCount = 1
         // 向左检查
         var c = col - 1
-        while c >= 0 && gameBoard[row][c]?.type == type {
-            horizontalCount += 1
-            c -= 1
+        while c >= 0 && c < cols {
+            if let otherGem = safeGemAt(row: row, col: c), otherGem.type == type {
+                horizontalCount += 1
+                c -= 1
+            } else {
+                break
+            }
         }
         // 向右检查
         c = col + 1
-        while c < cols && gameBoard[row][c]?.type == type {
-            horizontalCount += 1
-            c += 1
+        while c >= 0 && c < cols {
+            if let otherGem = safeGemAt(row: row, col: c), otherGem.type == type {
+                horizontalCount += 1
+                c += 1
+            } else {
+                break
+            }
         }
         
         // 检查垂直匹配
         var verticalCount = 1
         // 向上检查
         var r = row - 1
-        while r >= 0 && gameBoard[r][col]?.type == type {
-            verticalCount += 1
-            r -= 1
+        while r >= 0 && r < rows {
+            if let otherGem = safeGemAt(row: r, col: col), otherGem.type == type {
+                verticalCount += 1
+                r -= 1
+            } else {
+                break
+            }
         }
         // 向下检查
         r = row + 1
-        while r < rows && gameBoard[r][col]?.type == type {
-            verticalCount += 1
-            r += 1
+        while r >= 0 && r < rows {
+            if let otherGem = safeGemAt(row: r, col: col), otherGem.type == type {
+                verticalCount += 1
+                r += 1
+            } else {
+                break
+            }
         }
         
         return horizontalCount >= 3 || verticalCount >= 3
     }
     
     func removeGems(_ gems: [GemNode]) {
+        print("Removing \(gems.count) gems")
         // 播放匹配音效
         SoundManager.shared.playMatchSound()
         
         for gem in gems {
+            // 边界检查
+            guard gem.row >= 0 && gem.row < rows && gem.col >= 0 && gem.col < cols else {
+                print("Warning: Invalid gem position in removeGems: (\(gem.row), \(gem.col))")
+                continue
+            }
+            
             // 粒子效果
             if let particles = matchParticles?.copy() as? SKEmitterNode {
                 particles.position = gem.position
@@ -363,22 +402,28 @@ class GameScene: SKScene {
             let groupAction = SKAction.group([scaleAction, fadeAction])
             
             gem.run(groupAction) {
-                self.gameBoard[gem.row][gem.col] = nil
+                // 再次检查边界
+                if gem.row >= 0 && gem.row < self.rows && gem.col >= 0 && gem.col < self.cols {
+                    self.gameBoard[gem.row][gem.col] = nil
+                }
                 gem.removeFromParent()
             }
         }
     }
     
     func applyGravity() {
+        print("Applying gravity...")
         // 播放下落音效
         SoundManager.shared.playFallSound()
         
         for col in 0..<cols {
             var writeRow = rows - 1
+            print("Processing column \(col), initial writeRow: \(writeRow)")
             
             // 从底部开始，将所有非空宝石下移
             for row in (0..<rows).reversed() {
                 if let gem = gameBoard[row][col] {
+                    print("Found gem at (\(row), \(col)), moving to writeRow: \(writeRow)")
                     if writeRow != row {
                         // 移动宝石到新位置
                         gem.row = writeRow
@@ -389,19 +434,28 @@ class GameScene: SKScene {
                         let newX = startX + CGFloat(col) * (gemSize + gemSpacing)
                         let newY = (userData?["startY"] as? CGFloat ?? 0) + CGFloat(writeRow) * (gemSize + gemSpacing)
                         
+                        print("Moving gem to new position: (\(newX), \(newY))")
                         let moveAction = SKAction.move(to: CGPoint(x: newX, y: newY), duration: 0.3)
                         gem.run(moveAction)
                     }
                     writeRow -= 1
+                    print("Updated writeRow: \(writeRow)")
                 }
             }
             
+            print("Final writeRow for column \(col): \(writeRow)")
             // 在顶部填充新宝石
-            for row in 0...writeRow {
-                createGemAt(row: row, col: col, withAnimation: true)
+            if writeRow >= 0 {
+                print("Creating new gems for column \(col) from row 0 to \(writeRow)")
+                for row in 0...writeRow {
+                    createGemAt(row: row, col: col, withAnimation: true)
+                }
+            } else {
+                print("No new gems needed for column \(col)")
             }
         }
         
+        print("Gravity application completed")
         // 延迟后检查新的匹配
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             self.isAnimating = false
