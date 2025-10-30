@@ -35,13 +35,6 @@ struct GemView: View {
     }
     
     private func colorForGemType(_ type: GemType) -> Color {
-        switch type {
-        case .red: return .red
-        case .blue: return .blue
-        case .green: return .green
-        case .yellow: return .yellow
-        case .purple: return .purple
-        case .orange: return .orange
-        }
+        return type.swiftUIColor
     }
 }

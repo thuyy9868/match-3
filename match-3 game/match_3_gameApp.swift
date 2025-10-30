@@ -11,7 +11,17 @@ import SwiftUI
 struct match_3_gameApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            SpriteKitContainer()
         }
+    }
+}
+
+struct SpriteKitContainer: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> GameViewController {
+        return GameViewController()
+    }
+    
+    func updateUIViewController(_ uiViewController: GameViewController, context: Context) {
+        // 更新视图控制器（如果需要）
     }
 }

@@ -8,7 +8,9 @@
 import Foundation
 import SwiftUI
 import Combine
+import SpriteKit
 
+// GemType现在同时支持SwiftUI和SpriteKit
 enum GemType: Int, CaseIterable {
     case red = 0
     case blue = 1
@@ -28,14 +30,40 @@ enum GemType: Int, CaseIterable {
         }
     }
     
-    var systemImage: String {
+    var swiftUIColor: Color {
         switch self {
-        case .red: return "diamond.fill"
-        case .blue: return "diamond.fill"
-        case .green: return "diamond.fill"
-        case .yellow: return "diamond.fill"
-        case .purple: return "diamond.fill"
-        case .orange: return "diamond.fill"
+        case .red: return .red
+        case .blue: return .blue
+        case .green: return .green
+        case .yellow: return .yellow
+        case .purple: return .purple
+        case .orange: return .orange
+        }
+    }
+    
+    var uiColor: UIColor {
+        switch self {
+        case .red: return .red
+        case .blue: return .systemBlue
+        case .green: return .systemGreen
+        case .yellow: return .systemYellow
+        case .purple: return .systemPurple
+        case .orange: return .systemOrange
+        }
+    }
+    
+    var systemImage: String {
+        return "diamond.fill"
+    }
+    
+    var name: String {
+        switch self {
+        case .red: return "红宝石"
+        case .blue: return "蓝宝石"
+        case .green: return "绿宝石"
+        case .yellow: return "黄宝石"
+        case .purple: return "紫宝石"
+        case .orange: return "橙宝石"
         }
     }
 }
