@@ -104,10 +104,12 @@ class GameEngine {
             }
             
             // 在顶部填充新宝石
-            for row in 0...writeRow {
-                let position = Position(row: row, col: col)
-                let newGem = board.generateRandomGem(at: position)
-                board.setGem(newGem, at: position)
+            if writeRow >= 0 {
+                for row in 0...writeRow {
+                    let position = Position(row: row, col: col)
+                    let newGem = board.generateRandomGem(at: position)
+                    board.setGem(newGem, at: position)
+                }
             }
         }
     }
