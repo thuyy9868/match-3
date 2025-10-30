@@ -30,13 +30,26 @@ class GameScene: SKScene {
     var restartButton: SKSpriteNode?
     
     // 粒子效果
-    var matchParticles: SKEmitterNode!
+    var matchParticles: SKEmitterNode?
+    
+    // 指定初始化器
+    override init(size: CGSize) {
+        super.init(size: size)
+        setupScene()
+    }
+    
+    required init?(coder aDecoder: NSCoder) {
+        super.init(coder: aDecoder)
+        setupScene()
+    }
     
     override func didMove(to view: SKView) {
-        setupScene()
+        super.didMove(to: view)
+        print("GameScene didMove called with view: \(view.bounds)")
         setupUI()
         setupParticles()
         initializeBoard()
+        print("GameScene setup completed")
     }
     
     func setupScene() {
@@ -53,38 +66,51 @@ class GameScene: SKScene {
     }
     
     func setupUI() {
+        print("Setting up UI...")
+        
+        // 确保场景大小合适
+        let sceneWidth = size.width
+        let sceneHeight = size.height
+        print("Scene size: \(sceneWidth) x \(sceneHeight)")
+        
         // 分数标签
         scoreLabel = SKLabelNode(text: "分数: 0")
         scoreLabel.fontSize = 24
         scoreLabel.fontColor = .white
-        scoreLabel.position = CGPoint(x: -100, y: 300)
+        scoreLabel.position = CGPoint(x: -sceneWidth/4, y: sceneHeight/2 - 50)
         addChild(scoreLabel)
+        print("Added score label at: \(scoreLabel.position)")
         
         // 步数标签
         movesLabel = SKLabelNode(text: "剩余步数: 30")
         movesLabel.fontSize = 24
         movesLabel.fontColor = .white
-        movesLabel.position = CGPoint(x: 100, y: 300)
+        movesLabel.position = CGPoint(x: sceneWidth/4, y: sceneHeight/2 - 50)
         addChild(movesLabel)
+        print("Added moves label at: \(movesLabel.position)")
         
         // 标题
         let titleLabel = SKLabelNode(text: "宝石消消乐")
         titleLabel.fontSize = 32
         titleLabel.fontColor = .yellow
-        titleLabel.position = CGPoint(x: 0, y: 350)
+        titleLabel.position = CGPoint(x: 0, y: sceneHeight/2 - 100)
         addChild(titleLabel)
+        print("Added title label at: \(titleLabel.position)")
+        
+        print("UI setup completed")
     }
     
     func setupParticles() {
         // 创建匹配粒子效果
-        if let particles = SKEmitterNode(fileNamed: "MatchParticle.sks") {
-            matchParticles = particles
-            matchParticles.isHidden = true
-            addChild(matchParticles)
+        matchParticles = SKEmitterNode(fileNamed: "MatchParticle.sks")
+        if let particles = matchParticles {
+            particles.isHidden = true
+            addChild(particles)
         }
     }
     
     func initializeBoard() {
+        print("Initializing game board...")
         gameBoard = Array(repeating: Array(repeating: nil, count: cols), count: rows)
         
         for row in 0..<rows {
@@ -92,6 +118,7 @@ class GameScene: SKScene {
                 createGemAt(row: row, col: col, withAnimation: true)
             }
         }
+        print("Game board initialized with \(rows * cols) gems")
     }
     
     func createGemAt(row: Int, col: Int, withAnimation: Bool = false) {
@@ -109,6 +136,7 @@ class GameScene: SKScene {
         
         gameBoard[row][col] = gem
         addChild(gem)
+        print("Created gem at (\(row), \(col)) position: \(gem.position)")
         
         if withAnimation {
             // 下落动画
@@ -318,7 +346,7 @@ class GameScene: SKScene {
         
         for gem in gems {
             // 粒子效果
-            if let particles = matchParticles.copy() as? SKEmitterNode {
+            if let particles = matchParticles?.copy() as? SKEmitterNode {
                 particles.position = gem.position
                 particles.isHidden = false
                 addChild(particles)

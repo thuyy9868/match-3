@@ -9,9 +9,29 @@ import SwiftUI
 
 @main
 struct match_3_gameApp: App {
+    @State private var useSwiftUI = false  // 切换使用SwiftUI还是SpriteKit
+    
     var body: some Scene {
         WindowGroup {
-            SpriteKitContainer()
+            VStack {
+                // 切换按钮
+                HStack {
+                    Text("游戏引擎:")
+                    Button(useSwiftUI ? "SwiftUI版本" : "SpriteKit版本") {
+                        useSwiftUI.toggle()
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .padding()
+                
+                if useSwiftUI {
+                    // SwiftUI版本（稳定）
+                    SwiftUIGameView()
+                } else {
+                    // SpriteKit版本（专业游戏效果）
+                    SpriteKitContainer()
+                }
+            }
         }
     }
 }
